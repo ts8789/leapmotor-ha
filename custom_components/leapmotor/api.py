@@ -3118,12 +3118,15 @@ def _is_plugged_in(signal: dict[str, Any]) -> bool | None:
         return False
 
     connection_status = _safe_int(signal.get("1149"))
+    plug = _safe_int(signal.get("47"))
     if connection_status is not None:
         # REEVs can cycle through state 3 during an uninterrupted charge.
         # State 4 is connected but deferred to a scheduled charging window;
         # state 5 is observed while driving and is not a connection.
-        return connection_status in (1, 2, 3, 4)
-    plug = _safe_int(signal.get("47"))
+        if connection_status in (1, 2, 3, 4):
+            return True
+            # B10: 1149 = 0 while AC cable connected and idle, 47 still reports plug
+        return connection_status == 0 and plug == 1
     if plug is not None:
         return plug == 1
     return None
